@@ -1,0 +1,15 @@
+{
+  "version": "V1.7_301226",
+  "about": "Trained networks for hirfi_gr. Each model folder holds rfi_unet_weights.npz (Python engine) and rfi_unet_weights.bin (C++ engine), made from the same weights by cpp/export_weights.py. 'default' is used when no model is chosen.",
+  "default": "LRO-H1_V1.1",
+  "models": [
+    {
+      "name": "LRO-H1_V1.1",
+      "folder": "LRO-H1_V1.1",
+      "label": "LRO-H1 only (V1.1)",
+      "trained_on": "Ptarmigan Array LRO-H1 hydrogen-line drift scans, January-November 2024 (256 channels over 2.4 MHz, about 3.5 s per spectrum), with synthetic interference injected into real data segments.",
+      "threshold": 0.7959367036819458,
+      "evaluation": "evaluation.json"
+    }
+  ]
+}

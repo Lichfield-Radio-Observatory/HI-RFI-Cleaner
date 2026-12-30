@@ -1,0 +1,28 @@
+HI RFI Cleaner - DISCLAIMER
+
+STATUS: EXPERIMENTAL MACHINE-LEARNING PROJECT
+
+This is an experiment in removing radio-frequency interference (RFI) from amateur hydrogen-line (21 cm) data with a
+neural network. The network taught itself from limited data: drift scans from one small telescope (LRO-H1, the
+Ptarmigan Array at Lichfield Radio Observatory, UK), January to November 2024, with interference injected for
+training.
+
+Its results are approximations that can be wrong. This includes the interference flags, the repaired spectra, and
+any spectra it estimates to fill gaps. It can flag real signal, including weak hydrogen, and it can miss real
+interference, especially on telescopes, receivers and sites it has not seen. The hydrogen-line protection reduces
+this risk but does not remove it.
+
+The cleaned files are NOT new measurements. They are the original data with the network's estimate of the
+interference taken out. Check the results against the raw data before relying on them, and say in any published work
+that the data were cleaned this way.
+
+In particular:
+  - When the cleaned data agree with established results, that is a check of the method, not a confirmation of the
+    physics.
+  - When they disagree, the likeliest cause is the cleaning or the data, not a discovery.
+
+PERMANENT BETA. This is amateur-produced software, given free in the hope that it is useful, with NO GUARANTEE of
+any kind. No liability is accepted for any damage or loss from its use (to your data, computer or anything else),
+and its security is not guaranteed. Use it at your own risk.
+
+Please report problems and ideas: email contact@astronomy.me.uk (astronomy.me.uk).

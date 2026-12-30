@@ -1,0 +1,57 @@
+# hirfi_gr V1.7_301226
+id: hirfi_ezcol_sink
+label: ezCol File Sink (cleaned)
+category: '[HI RFI Clean]'
+flags: [ python ]
+
+parameters:
+-   id: filename
+    label: Save cleaned file as
+    dtype: file_save
+    default: ''
+-   id: template
+    label: Original ezCol file
+    dtype: file_open
+    default: ''
+-   id: stream
+    label: Stream
+    dtype: enum
+    default: '"ant"'
+    options: ['"ant"', '"ref"']
+    option_labels: [Antenna (sky), Reference (R rows)]
+-   id: vlen
+    label: Channels (Vector Length)
+    dtype: int
+    default: '256'
+-   id: drop_bad
+    label: Remove bad spectra
+    dtype: bool
+    default: 'False'
+-   id: bad_fraction
+    label: Bad-spectrum fraction
+    dtype: real
+    default: '0.08'
+    hide: part
+
+inputs:
+-   label: cleaned
+    domain: stream
+    dtype: float
+    vlen: ${ vlen }
+-   label: mask
+    domain: stream
+    dtype: float
+    vlen: ${ vlen }
+
+templates:
+    imports: import hirfi_gr
+    make: hirfi_gr.ezcol_sink(${filename}, ${template}, ${stream}, ${vlen}, ${drop_bad}, ${bad_fraction})
+
+documentation: |-
+    Writes cleaned spectra into a copy of the original ezCol file under a name you choose.
+
+    Connect both outputs of an RFI Clean block (cleaned and mask). Only flagged values are replaced; the header and every other value are copied byte for byte.
+
+    To clean both streams, use two sinks (Antenna and Reference) with the same "Save cleaned file as" name. The file is written once, with both streams cleaned, when the flowgraph finishes.
+
+file_format: 1

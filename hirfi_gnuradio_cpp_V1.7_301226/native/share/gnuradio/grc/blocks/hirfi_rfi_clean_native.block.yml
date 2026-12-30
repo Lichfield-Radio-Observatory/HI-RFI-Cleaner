@@ -1,0 +1,142 @@
+# gr-hirfi V1.2_121226
+id: hirfi_rfi_clean_native
+label: HI RFI Clean (native C++)
+category: '[HI RFI Clean]'
+flags: [ python, cpp ]
+
+parameters:
+-   id: vlen
+    label: Channels (Vector Length)
+    dtype: int
+    default: '256'
+-   id: sky_stream
+    label: Stream type
+    dtype: enum
+    default: 'True'
+    options: ['True', 'False']
+    option_labels: [Antenna / sky (protect hydrogen), Reference / cold load]
+-   id: threshold
+    label: Threshold (-1 = calibrated)
+    dtype: real
+    default: '-1'
+-   id: block_len
+    label: Block length (spectra)
+    dtype: int
+    default: '4096'
+-   id: overlap
+    label: Block overlap (spectra)
+    dtype: int
+    default: '32'
+    hide: part
+-   id: window
+    label: Sky median window
+    dtype: int
+    default: '21'
+    hide: part
+-   id: bad_fraction
+    label: Bad-spectrum fraction
+    dtype: real
+    default: '0.08'
+    hide: part
+-   id: protect
+    label: Hydrogen protection
+    dtype: string
+    default: '"auto"'
+    hide: ${ 'all' if str(sky_stream) == 'False' else 'none' }
+-   id: strong
+    label: Strong flags kept in HI band (sigma)
+    dtype: real
+    default: '7.0'
+    hide: part
+-   id: lat
+    label: Site latitude (deg, if no ezCol tags)
+    dtype: real
+    default: float('nan')
+    hide: part
+-   id: lon
+    label: Site longitude (deg E)
+    dtype: real
+    default: float('nan')
+    hide: part
+-   id: az
+    label: Pointing azimuth (deg)
+    dtype: real
+    default: float('nan')
+    hide: part
+-   id: el
+    label: Pointing elevation (deg)
+    dtype: real
+    default: float('nan')
+    hide: part
+-   id: fmin
+    label: First channel frequency (MHz)
+    dtype: real
+    default: float('nan')
+    hide: part
+-   id: fmax
+    label: Last channel frequency (MHz)
+    dtype: real
+    default: float('nan')
+    hide: part
+-   id: az_offset
+    label: Azimuth correction (deg)
+    dtype: real
+    default: '0'
+    hide: part
+-   id: model
+    label: Model (empty = default; name from models.json, or .bin/.hirfi/.npz file)
+    dtype: string
+    default: ''
+    hide: part
+
+inputs:
+-   domain: stream
+    dtype: float
+    vlen: ${ vlen }
+
+outputs:
+-   label: cleaned
+    domain: stream
+    dtype: float
+    vlen: ${ vlen }
+-   label: mask
+    domain: stream
+    dtype: float
+    vlen: ${ vlen }
+    optional: true
+-   domain: message
+    id: stats
+    optional: true
+
+templates:
+    imports: |-
+        from gnuradio import hirfi
+        import hirfi_gr
+    make: hirfi.rfi_clean_native(${vlen}, ${sky_stream}, ${threshold}, ${block_len}, ${overlap}, ${window}, ${bad_fraction},
+        ${protect}, ${strong}, ${lat}, ${lon}, ${az}, ${el}, ${fmin}, ${fmax}, ${az_offset}, hirfi_gr.models.bin_path(${model}))
+
+cpp_templates:
+    includes: ['#include <gnuradio/hirfi/rfi_clean_native.h>']
+    declarations: 'gr::hirfi::rfi_clean_native::sptr ${id};'
+    make: 'this->${id} = gr::hirfi::rfi_clean_native::make(${vlen}, ${sky_stream}, ${threshold}, ${block_len}, ${overlap}, ${window}, ${bad_fraction}, ${protect}, ${strong}, ${lat}, ${lon}, ${az}, ${el}, ${fmin}, ${fmax}, ${az_offset}, ${model});'
+    link: ['gnuradio::gnuradio-hirfi']
+    translations:
+        'True': 'true'
+        'False': 'false'
+        float\('nan'\): 'NAN'
+
+asserts:
+- ${ block_len >= 2*overlap + 8 }
+
+documentation: |-
+    Native C++ version of "HI RFI Clean (neural network)": the same cleaning, stream tags (ezcol_time, ezcol_station, ezcol_eof) and "stats" messages, running hi_rfi_clean.hpp inside GNU Radio's scheduler with no Python in the data path (multi-threaded with OpenMP). It gives the same flags as the Python block's C++ and Python engines.
+
+    Input: vectors of LINEAR POWER, one stream only (antenna OR reference). Outputs: cleaned power and a mask (1 = RFI).
+
+    Block length: 4096 for files (whole file at once), 256-512 for live data.
+
+    Model: empty = the package's default model (models/models.json); or a model name from that file in quotes; or a .bin / .hirfi / .npz file. In a C++ flowgraph, give a .bin file path, or leave empty for the weights built into the block (the LRO-H1 V1.1 model).
+
+    Built by gr-hirfi/build_windows.bat into the package's native folder; the launchers add it to the Python path.
+
+file_format: 1

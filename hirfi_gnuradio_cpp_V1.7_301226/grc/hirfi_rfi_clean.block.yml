@@ -1,0 +1,139 @@
+# hirfi_gr V1.7_301226
+id: hirfi_rfi_clean
+label: HI RFI Clean (neural network)
+category: '[HI RFI Clean]'
+flags: [ python ]
+
+parameters:
+-   id: engine
+    label: Engine
+    dtype: raw
+    default: '"auto"'
+    options: ['"auto"', '"cpp"', '"python"']
+    option_labels: [Auto (C++ if available), C++ (hi_rfi_clean.dll / .so), Python (NumPy)]
+-   id: vlen
+    label: Channels (Vector Length)
+    dtype: int
+    default: '256'
+-   id: sky_stream
+    label: Stream type
+    dtype: enum
+    default: 'True'
+    options: ['True', 'False']
+    option_labels: [Antenna / sky (protect hydrogen), Reference / cold load]
+-   id: threshold
+    label: Threshold (-1 = calibrated)
+    dtype: real
+    default: '-1'
+-   id: block_len
+    label: Block length (spectra)
+    dtype: int
+    default: '4096'
+-   id: overlap
+    label: Block overlap (spectra)
+    dtype: int
+    default: '32'
+    hide: part
+-   id: window
+    label: Sky median window
+    dtype: int
+    default: '21'
+    hide: part
+-   id: bad_fraction
+    label: Bad-spectrum fraction
+    dtype: real
+    default: '0.08'
+    hide: part
+-   id: protect
+    label: Hydrogen protection
+    dtype: string
+    default: '"auto"'
+    hide: ${ 'all' if str(sky_stream) == 'False' else 'none' }
+-   id: strong
+    label: Strong flags kept in HI band (sigma)
+    dtype: real
+    default: '7.0'
+    hide: part
+-   id: lat
+    label: Site latitude (deg, if no ezCol tags)
+    dtype: real
+    default: float('nan')
+    hide: part
+-   id: lon
+    label: Site longitude (deg E)
+    dtype: real
+    default: float('nan')
+    hide: part
+-   id: az
+    label: Pointing azimuth (deg)
+    dtype: real
+    default: float('nan')
+    hide: part
+-   id: el
+    label: Pointing elevation (deg)
+    dtype: real
+    default: float('nan')
+    hide: part
+-   id: fmin
+    label: First channel frequency (MHz)
+    dtype: real
+    default: float('nan')
+    hide: part
+-   id: fmax
+    label: Last channel frequency (MHz)
+    dtype: real
+    default: float('nan')
+    hide: part
+-   id: az_offset
+    label: Azimuth correction (deg)
+    dtype: real
+    default: '0'
+    hide: part
+-   id: model_file
+    label: Model (empty = default; name from models.json, or .hirfi/.npz file)
+    dtype: file_open
+    default: ''
+    hide: part
+
+inputs:
+-   domain: stream
+    dtype: float
+    vlen: ${ vlen }
+
+outputs:
+-   label: cleaned
+    domain: stream
+    dtype: float
+    vlen: ${ vlen }
+-   label: mask
+    domain: stream
+    dtype: float
+    vlen: ${ vlen }
+    optional: true
+-   domain: message
+    id: stats
+    optional: true
+
+templates:
+    imports: import hirfi_gr
+    make: hirfi_gr.rfi_clean(${vlen}, ${sky_stream}, ${threshold}, ${block_len}, ${overlap}, ${window}, ${bad_fraction},
+        ${protect}, ${strong}, ${lat}, ${lon}, ${az}, ${el}, ${fmin}, ${fmax}, ${az_offset}, ${model_file}, ${engine})
+
+asserts:
+- ${ block_len >= 2*overlap + 8 }
+
+documentation: |-
+    Removes radio-frequency interference from a stream of hydrogen-line power spectra with the hi_rfi_clean neural network (V1.1).
+
+    Input: vectors of LINEAR POWER, one vector per spectrum, one stream only (antenna OR reference).
+    Outputs: cleaned power (flagged pixels repaired, everything else unchanged) and a mask (1 = RFI). The "stats" message port reports the flagged percentage.
+
+    Block length: for files, leave it at 4096 (at least the number of spectra in the file). The whole file is then cleaned in one go, exactly as hi_rfi_clean.py does. For live data use 256-512. Output is delayed by about that many spectra, and results differ slightly from whole-file cleaning.
+
+    Hydrogen protection (antenna stream): "auto" uses the ezcol_station tag from the ezCol File Source, or the site/pointing/frequency parameters, to keep only strong flags where Galactic HI can be. Other settings are "off", "channels:a:b", "freq:f1:f2" and "velocity:v1:v2". Without tags, live spectra are time-stamped with the computer clock.
+
+    Engine: "Auto" runs the C++ library (hi_rfi_clean.dll on Windows, libhi_rfi_clean.so on Linux, shipped in / built into the package's cpp folder) and falls back to the Python engine if the library cannot be loaded. Both engines give identical flags; the C++ one is faster. The engine actually used is printed in the GRC console when the flowgraph starts, and is in every "stats" message.
+
+    Model: leave empty for the default model of the package (models/models.json, which also says what each model was trained on). Or type the name of another model listed there (in quotes), or choose a .hirfi model saved by the HI RFI Cleaner GUI or a weights .npz. Both engines use the same model.
+
+file_format: 1

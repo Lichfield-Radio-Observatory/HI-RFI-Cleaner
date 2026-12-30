@@ -1,0 +1,45 @@
+# hirfi_gr V1.7_301226
+id: hirfi_ezcol_source
+label: ezCol File Source
+category: '[HI RFI Clean]'
+flags: [ python ]
+
+parameters:
+-   id: filename
+    label: ezCol File
+    dtype: file_open
+    default: ''
+-   id: stream
+    label: Stream
+    dtype: enum
+    default: '"ant"'
+    options: ['"ant"', '"ref"']
+    option_labels: [Antenna (sky), Reference (R rows)]
+-   id: output
+    label: Output
+    dtype: enum
+    default: '"power"'
+    options: ['"power"', '"voltage"']
+    option_labels: [Power (value squared), RMS voltage (as stored)]
+-   id: vlen
+    label: Channels (Vector Length)
+    dtype: int
+    default: '256'
+
+outputs:
+-   domain: stream
+    dtype: float
+    vlen: ${ vlen }
+
+templates:
+    imports: import hirfi_gr
+    make: hirfi_gr.ezcol_source(${filename}, ${stream}, ${vlen}, ${output})
+
+documentation: |-
+    Reads one stream of an ezCol drift-scan file (ezRA / LRO-H1 format) as vectors of power, one vector per spectrum.
+
+    Each spectrum carries an "ezcol_time" tag (UTC). The first spectrum also carries "ezcol_station" (site, pointing and frequencies from the header), and the last carries "ezcol_eof". The RFI Clean block uses these tags to protect Galactic hydrogen and to finish the file.
+
+    Vector Length must equal the number of channels in the file (256 for LRO-H1).
+
+file_format: 1

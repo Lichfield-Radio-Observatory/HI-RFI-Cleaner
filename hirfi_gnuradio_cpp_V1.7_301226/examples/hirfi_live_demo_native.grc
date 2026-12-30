@@ -1,0 +1,153 @@
+options:
+  parameters:
+    author: hirfi_gr V1.7_301226
+    category: '[HI RFI Clean]'
+    description: Live-style RFI cleaning - an ezCol file is played back at a chosen rate and cleaned in overlapping blocks
+    generate_options: qt_gui
+    id: hirfi_live_demo_native
+    run: 'True'
+    run_options: prompt
+    title: HI RFI Clean - live demo (native C++ block)
+  states:
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: model
+  id: parameter
+  parameters:
+    comment: 'empty = default model in models/models.json; or a model name, or a .bin/.hirfi/.npz file'
+    hide: none
+    label: Model (empty = default)
+    short_id: m
+    type: str
+    value: ''
+  states:
+    coordinate: [640, 8]
+    rotation: 0
+    state: enabled
+- name: input_file
+  id: parameter
+  parameters:
+    comment: ''
+    hide: none
+    label: Input ezCol file
+    short_id: i
+    type: str
+    value: D:/LRO-H1-test-data/data/LRO-H1(Ptarmigan)_ezCol_SAWB_240607_00_El_70-3_Az_163.txt
+  states:
+    coordinate: [232, 8]
+    rotation: 0
+    state: enabled
+- name: rate
+  id: variable
+  parameters:
+    comment: spectra per second played back
+    value: '50'
+  states:
+    coordinate: [480, 8]
+    rotation: 0
+    state: enabled
+- name: src_ant
+  id: hirfi_ezcol_source
+  parameters:
+    filename: input_file
+    output: '"power"'
+    stream: '"ant"'
+    vlen: '256'
+  states:
+    coordinate: [24, 160]
+    rotation: 0
+    state: enabled
+- name: throttle
+  id: blocks_throttle
+  parameters:
+    type: float
+    samples_per_second: rate
+    vlen: '256'
+    ignoretag: 'True'
+  states:
+    coordinate: [216, 168]
+    rotation: 0
+    state: enabled
+- name: clean_ant
+  id: hirfi_rfi_clean_native
+  parameters:
+    vlen: '256'
+    sky_stream: 'True'
+    threshold: '-1'
+    block_len: '256'
+    overlap: '32'
+    window: '21'
+    bad_fraction: '0.08'
+    protect: '"auto"'
+    strong: '7.0'
+    lat: float('nan')
+    lon: float('nan')
+    az: float('nan')
+    el: float('nan')
+    fmin: float('nan')
+    fmax: float('nan')
+    az_offset: '0'
+    model: model
+  states:
+    coordinate: [400, 152]
+    rotation: 0
+    state: enabled
+- name: spectrum
+  id: qtgui_vector_sink_f
+  parameters:
+    name: '"Cleaned spectrum (power)"'
+    vlen: '256'
+    x_start: '0'
+    x_step: '1'
+    x_axis_label: '"Channel"'
+    y_axis_label: '"Power"'
+    autoscale: 'True'
+    nconnections: '1'
+    update_time: '0.10'
+    gui_hint: '0,0,1,1'
+  states:
+    coordinate: [720, 120]
+    rotation: 0
+    state: enabled
+- name: flags
+  id: qtgui_vector_sink_f
+  parameters:
+    name: '"RFI flags (1 = flagged)"'
+    vlen: '256'
+    x_start: '0'
+    x_step: '1'
+    x_axis_label: '"Channel"'
+    y_axis_label: '"Flag"'
+    autoscale: 'False'
+    ymin: '-0.1'
+    ymax: '1.1'
+    nconnections: '1'
+    update_time: '0.10'
+    gui_hint: '1,0,1,1'
+  states:
+    coordinate: [720, 280]
+    rotation: 0
+    state: enabled
+- name: stats
+  id: blocks_message_debug
+  parameters:
+    en_uvec: 'True'
+    log_level: info
+  states:
+    coordinate: [720, 400]
+    rotation: 0
+    state: enabled
+
+connections:
+- [src_ant, '0', throttle, '0']
+- [throttle, '0', clean_ant, '0']
+- [clean_ant, '0', spectrum, '0']
+- [clean_ant, '1', flags, '0']
+- [clean_ant, stats, stats, print]
+
+metadata:
+  file_format: 1
+  grc_version: 3.10.12.0
